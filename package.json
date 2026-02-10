@@ -1,0 +1,22 @@
+{
+  "name": "finlog",
+  "private": true,
+  "description": "Financial logging application with a deterministic engine",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test -w packages/engine -w apps/api",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "prettier": "^3.4.2",
+    "eslint": "^9.19.0",
+    "typescript-eslint": "^8.21.0",
+    "@eslint/js": "^9.19.0"
+  }
+}

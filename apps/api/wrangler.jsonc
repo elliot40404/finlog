@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "finlog-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-01-24",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true,
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "13cc878cab684d4a90e47b05f353e717"
+		}
+	],
+}

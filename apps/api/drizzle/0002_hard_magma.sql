@@ -1,0 +1,1 @@
+CREATE INDEX "idx_description_fuzzy" ON "transactions" USING gin ("description" gin_trgm_ops);

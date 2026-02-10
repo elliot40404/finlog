@@ -1,0 +1,19 @@
+{
+  "name": "@finlog/engine",
+  "version": "1.0.0",
+  "description": "Pure financial logging engine",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "neverthrow": "^8.2.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.18",
+    "typescript": "^5.7.3"
+  }
+}

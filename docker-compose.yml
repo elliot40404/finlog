@@ -1,0 +1,12 @@
+services:
+  db:
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: finlog
+    ports:
+      - '5433:5432'
+    volumes:
+      - ./pgdata:/var/lib/postgresql
