@@ -6,6 +6,12 @@
   "bin": {
     "finlog": "./dist/index.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "CONFIG.md"
+  ],
+  "preferGlobal": true,
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsc",

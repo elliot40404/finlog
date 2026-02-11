@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import logSymbols from 'log-symbols';
 import Table from 'cli-table3';
 import { Transaction } from './types.js';
+import { renderError } from './command.js';
 
 function formatDate(dateStr: string) {
   const date = new Date(dateStr);
@@ -109,13 +110,6 @@ export async function listTransactions(options: {
 
     console.log('\n' + table.toString() + '\n');
   } catch (err: unknown) {
-    const error = err as {
-      body?: { error?: { code: string; message: string }; code?: string; message?: string };
-    };
-    const code = error.body?.error?.code || error.body?.code || 'UNKNOWN_ERROR';
-    const message =
-      error.body?.error?.message || error.body?.message || 'An unexpected error occurred';
-    console.error(`${logSymbols.error} ${chalk.bold.red(code)}`);
-    console.error(`   ${chalk.red(message)}`);
+    renderError(err);
   }
 }

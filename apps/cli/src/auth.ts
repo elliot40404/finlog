@@ -21,35 +21,41 @@ export async function login(shouldExit = true) {
     const pollSpinner = ora('Waiting for verification...').start();
 
     // Poll for status
-    const poll = async () => {
-      try {
-        const result = (await request(`/auth/cli/status?request_id=${requestId}`)) as {
-          status: string;
-          token?: string;
-        };
+    return new Promise((resolve, reject) => {
+      const poll = async () => {
+        try {
+          const result = (await request(`/auth/cli/status?request_id=${requestId}`)) as {
+            status: string;
+            token?: string;
+          };
 
-        if (result.status === 'approved' && result.token) {
-          pollSpinner.stop();
-          setAuthToken(result.token);
-          console.log(`${logSymbols.success} ${chalk.green('Successfully logged in!')}`);
-          if (shouldExit) process.exit(0);
-        } else if (result.status === 'expired') {
-          pollSpinner.fail('Login request expired. Please try again.');
+          if (result.status === 'approved' && result.token) {
+            pollSpinner.stop();
+            setAuthToken(result.token);
+            console.log(`${logSymbols.success} ${chalk.green('Successfully logged in!')}`);
+            if (shouldExit) process.exit(0);
+            resolve();
+          } else if (result.status === 'expired') {
+            pollSpinner.fail('Login request expired. Please try again.');
+            if (shouldExit) process.exit(1);
+            reject(new Error('Expired'));
+          } else {
+            // Continue polling
+            setTimeout(poll, 2000);
+          }
+        } catch (err) {
+          pollSpinner.fail('Error during login polling.');
           if (shouldExit) process.exit(1);
-        } else {
-          // Continue polling
-          setTimeout(poll, 2000);
+          reject(err);
         }
-      } catch {
-        pollSpinner.fail('Error during login polling.');
-        if (shouldExit) process.exit(1);
-      }
-    };
+      };
 
-    await poll();
-  } catch {
+      poll();
+    });
+  } catch (err) {
     spinner.fail('Failed to start login flow.');
     if (shouldExit) process.exit(1);
+    throw err;
   }
 }
 

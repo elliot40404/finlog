@@ -2,6 +2,7 @@ import { request } from './network.js';
 import chalk from 'chalk';
 import logSymbols from 'log-symbols';
 import { SummaryResponse } from './types.js';
+import { renderError } from './command.js';
 
 export async function showSummary(options: { startDate?: Date; endDate?: Date; label?: string }) {
   try {
@@ -67,13 +68,6 @@ export async function showSummary(options: { startDate?: Date; endDate?: Date; l
 
     console.log(chalk.gray('\n' + '─'.repeat(40)) + '\n');
   } catch (err: unknown) {
-    const error = err as {
-      body?: { error?: { code: string; message: string }; code?: string; message?: string };
-    };
-    const code = error.body?.error?.code || error.body?.code || 'UNKNOWN_ERROR';
-    const message =
-      error.body?.error?.message || error.body?.message || 'An unexpected error occurred';
-    console.error(`${logSymbols.error} ${chalk.bold.red(code)}`);
-    console.error(`   ${chalk.red(message)}`);
+    renderError(err);
   }
 }

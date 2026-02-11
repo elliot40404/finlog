@@ -47,8 +47,10 @@ export class CommandService {
     } = params;
 
     // 1. Resolve User
-    const user = await this.userRepo.findByClerkId(clerkUserId);
-    if (!user) {
+    let user = await this.userRepo.findByClerkId(clerkUserId);
+    
+    // Allow 'public' user for help/system commands if profile doesn't exist
+    if (!user && clerkUserId !== 'public') {
       return {
         type: 'executor_error',
         message: 'User profile not found. Please try logging in again.',
@@ -66,12 +68,19 @@ export class CommandService {
     // 3. Handle System Commands
     if (intent.intent === 'system') {
       return this.handleSystemCommand(
-        user.id,
+        user?.id || '00000000-0000-0000-0000-000000000000',
         intent.systemAction!,
         intent.systemArgs || [],
         confirmedTags,
         confirmedCategory
       );
+    }
+
+    if (!user) {
+      return {
+        type: 'executor_error',
+        message: 'User profile not found. Please try logging in again.',
+      };
     }
 
     // 4. Validation Loop (Categories & Tags)

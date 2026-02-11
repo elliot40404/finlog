@@ -3,16 +3,36 @@ import { Command } from 'commander';
 import { startRepl } from './repl.js';
 import { executeSingleCommand } from './command.js';
 import { login, logout, whoami } from './auth.js';
-import { setApiUrl, clearConfig } from './config.js';
+import { setApiUrl, clearConfig, isInitialized } from './config.js';
 import { listTransactions } from './list.js';
 import { showSummary } from './summary.js';
 import { getRange } from './time.js';
 import { parseListQuery } from './parser.js';
 import chalk from 'chalk';
+import enquirer from 'enquirer';
 
 const program = new Command();
 
 program.name('finlog').description('Pure financial logging CLI').version('1.0.0');
+
+// Init
+program
+  .command('init')
+  .description('Initialize the CLI and configure the API URL')
+  .action(async () => {
+    console.log(chalk.bold.blue('\nWelcome to Finlog! Let\'s get you set up.\n'));
+    
+    const response = await enquirer.prompt<{ url: string }>({
+      type: 'input',
+      name: 'url',
+      message: 'What is your Finlog API URL?',
+      initial: 'http://localhost:8787'
+    });
+
+    setApiUrl(response.url);
+    console.log(chalk.green('\n✔ API URL configured successfully!'));
+    console.log(`Next step: Run ${chalk.cyan('finlog login')} to authenticate.\n`);
+  });
 
 // List
 program
@@ -110,7 +130,9 @@ program.command('logout').description('Logout and clear local token').action(log
 program.command('whoami').description('Show current user info').action(whoami);
 
 // Config
-const config = program.command('config').description('Configure CLI settings');
+const config = program
+  .command('config')
+  .description('Manage CLI configuration (API URL, reset settings)');
 config
   .command('set-url <url>')
   .description('Set the backend API URL')
@@ -129,9 +151,20 @@ config
 // Single command mode (catch-all for finance commands and slash commands)
 program.argument('[command...]', 'Financial command to execute').action(async (args) => {
   if (args.length === 0) {
+    if (!isInitialized()) {
+      console.log(chalk.yellow('\nFinlog is not yet configured.'));
+      console.log(`Please run ${chalk.bold.cyan('finlog init')} to get started!\n`);
+      return;
+    }
     await startRepl();
   } else {
     const input = args.join(' ');
+    // Allow 'help' and 'init' even if not initialized
+    if (!isInitialized() && !input.startsWith('help') && !input.startsWith('init')) {
+      console.log(chalk.yellow('\nFinlog is not yet configured.'));
+      console.log(`Please run ${chalk.bold.cyan('finlog init')} to get started!\n`);
+      return;
+    }
     await executeSingleCommand(input);
   }
 });

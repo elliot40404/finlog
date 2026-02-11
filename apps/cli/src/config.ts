@@ -16,6 +16,10 @@ export const getApiUrl = () => {
   return process.env.FINLOG_API_URL || config.get('api_url');
 };
 
+export const isInitialized = () => {
+  return !!config.get('api_url');
+};
+
 export const setApiUrl = (url: string) => {
   config.set('api_url', url);
 };

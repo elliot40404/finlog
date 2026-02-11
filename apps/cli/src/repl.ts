@@ -185,6 +185,17 @@ export function startRepl(): Promise<void> {
         renderResult(result);
         fetchUserMetadata();
       } catch (err: unknown) {
+        const error = err as { status?: number };
+        if (error.status === 401 && input.startsWith('help')) {
+          try {
+            const topic = input.split(' ')[1] || '';
+            const publicResult = await request(`/help?topic=${topic}`);
+            renderResult(publicResult);
+            return;
+          } catch {
+            // Fall through to original error
+          }
+        }
         renderError(err);
       }
     };
@@ -222,6 +233,8 @@ export function startRepl(): Promise<void> {
               { syntax: 'login', desc: 'Log in' },
               { syntax: 'logout', desc: 'Log out' },
               { syntax: 'whoami', desc: 'Current user info' },
+              { syntax: 'init', desc: 'Initialize CLI setup' },
+              { syntax: 'config', desc: 'Manage CLI settings' },
               { syntax: 'help <command>', desc: 'Detailed command help' },
               { syntax: 'exit / quit', desc: 'Leave the REPL' },
             ].forEach((cmd) => console.log(`  ${chalk.cyan(cmd.syntax.padEnd(22))} ${cmd.desc}`));
@@ -230,6 +243,15 @@ export function startRepl(): Promise<void> {
             return;
           }
           const topic = parts.filter((p) => p !== 'help' && p !== '/help')[0];
+
+          if (topic === 'config') {
+            console.log(chalk.bold('\nConfig Usage:'));
+            console.log(`  ${chalk.cyan('config set-url <url>')}   Set backend API URL`);
+            console.log(`  ${chalk.cyan('config reset')}           Clear all local settings\n`);
+            rl.prompt();
+            return;
+          }
+
           saveHistory(input);
           await processCommand(`help ${topic}`);
           rl.prompt();
@@ -249,6 +271,42 @@ export function startRepl(): Promise<void> {
         }
         if (lowerInput === 'whoami') {
           await whoami();
+          rl.prompt();
+          return;
+        }
+
+        // Init (Local)
+        if (lowerInput === 'init') {
+          console.log(chalk.bold.blue('\nWelcome to Finlog! Let\'s get you set up.\n'));
+          const response = await enquirer.prompt<{ url: string }>({
+            type: 'input',
+            name: 'url',
+            message: 'What is your Finlog API URL?',
+            initial: 'http://localhost:8787'
+          });
+          setApiUrl(response.url);
+          console.log(chalk.green('\n✔ API URL configured successfully!'));
+          console.log(`Next step: Run ${chalk.cyan('finlog login')} to authenticate.\n`);
+          rl.prompt();
+          return;
+        }
+
+        // Config (Local)
+        if (lowerInput.startsWith('config')) {
+          const configParts = input.split(/\s+/);
+          const subCommand = configParts[1]?.toLowerCase();
+
+          if (subCommand === 'set-url' && configParts[2]) {
+            setApiUrl(configParts[2]);
+            console.log(`${chalk.green('API URL set to:')} ${configParts[2]}`);
+          } else if (subCommand === 'reset') {
+            clearConfig();
+            console.log(chalk.yellow('Configuration cleared.'));
+          } else {
+            console.log(chalk.bold('\nConfig Usage:'));
+            console.log(`  ${chalk.cyan('config set-url <url>')}   Set backend API URL`);
+            console.log(`  ${chalk.cyan('config reset')}           Clear all local settings\n`);
+          }
           rl.prompt();
           return;
         }

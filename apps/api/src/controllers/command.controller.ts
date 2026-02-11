@@ -81,4 +81,29 @@ export class CommandController {
       await queryClient.end();
     }
   }
+
+  static async help(c: Context) {
+    const topic = c.req.query('topic');
+    const queryClient = postgres(c.env.DATABASE_URL);
+    const db = drizzle(queryClient, { schema });
+
+    try {
+      const userRepo = new UserRepository(db);
+      const transactionRepo = new TransactionRepository(db);
+      const tagRepo = new TagRepository(db);
+      const categoryRepo = new CategoryRepository(db);
+      const service = new CommandService(userRepo, transactionRepo, tagRepo, categoryRepo);
+
+      // We use a dummy userId since help content is static and doesn't depend on the user
+      const result = await service.executeCommand({
+        clerkUserId: 'public',
+        commandId: '00000000-0000-0000-0000-000000000000',
+        input: `help ${topic || ''}`,
+      });
+
+      return c.json(result);
+    } finally {
+      await queryClient.end();
+    }
+  }
 }

@@ -22,6 +22,20 @@ export async function executeSingleCommand(input: string) {
     renderResult(result);
   } catch (err: unknown) {
     spinner.stop();
+    const error = err as { status?: number };
+    
+    // If help fails due to auth, try public help endpoint
+    if (error.status === 401 && input.startsWith('help')) {
+      try {
+        const topic = input.split(' ')[1] || '';
+        const publicResult = await request(`/help?topic=${topic}`);
+        renderResult(publicResult);
+        return;
+      } catch {
+        // Fall through to original error if public help also fails
+      }
+    }
+
     renderError(err);
     process.exit(1);
   }
@@ -71,15 +85,41 @@ function renderSystemResponse(data: SystemResponse['data']) {
 
 export function renderError(err: unknown) {
   const error = err as {
+    status?: number;
     body?: { error?: { code: string; message: string }; code?: string; message?: string };
   };
 
-  const code = error.body?.error?.code || error.body?.code || 'UNKNOWN_ERROR';
+  if (error.status === 429) {
+    console.error(`${logSymbols.error} ${chalk.bold.red('RATE_LIMIT_EXCEEDED')}`);
+    console.error(`   ${chalk.red('Too many requests. Please wait a few minutes before trying again.')}`);
+    return;
+  }
 
-  const message =
-    error.body?.error?.message || error.body?.message || 'An unexpected error occurred';
+  const code = error.body?.error?.code || error.body?.code || 'UNKNOWN_ERROR';
+  const message = error.body?.error?.message || error.body?.message || 'An unexpected error occurred';
+
+  // Actionable Friendly Errors
+  if (code === 'UNAUTHORIZED') {
+    console.error(`${logSymbols.error} ${chalk.bold.red('AUTHENTICATION REQUIRED')}`);
+    console.error(`   ${chalk.red('You need to be logged in to do that.')}`);
+    console.log(`   ${chalk.gray('Action:')} Run ${chalk.cyan('finlog login')} to authenticate.\n`);
+    return;
+  }
+
+  if (code === 'SERVER_UNAVAILABLE') {
+    console.error(`${logSymbols.error} ${chalk.bold.red('CANNOT CONNECT TO SERVER')}`);
+    console.error(`   ${chalk.red(message)}`);
+    console.log(`   ${chalk.gray('Action:')} Check your internet or update the API URL with ${chalk.cyan('finlog config set-url <url>')}.\n`);
+    return;
+  }
+
+  if (code === 'VALIDATION_ERROR') {
+    console.error(`${logSymbols.error} ${chalk.bold.red('INVALID INPUT')}`);
+    console.error(`   ${chalk.red('The command you entered is not valid.')}`);
+    console.log(`   ${chalk.gray('Action:')} Type ${chalk.cyan('help')} to see the correct syntax.\n`);
+    return;
+  }
 
   console.error(`${logSymbols.error} ${chalk.bold.red(code)}`);
-
   console.error(`   ${chalk.red(message)}`);
 }
