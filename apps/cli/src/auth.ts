@@ -21,7 +21,7 @@ export async function login(shouldExit = true) {
     const pollSpinner = ora('Waiting for verification...').start();
 
     // Poll for status
-    return new Promise((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
       const poll = async () => {
         try {
           const result = (await request(`/auth/cli/status?request_id=${requestId}`)) as {

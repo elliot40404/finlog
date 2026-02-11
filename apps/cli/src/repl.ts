@@ -12,6 +12,7 @@ import enquirer from 'enquirer';
 import { CommandResponse, AwaitingConfirmationResponse } from './types.js';
 import { fetchUserMetadata, getCachedMetadata } from './meta.js';
 import { login, logout, whoami } from './auth.js';
+import { setApiUrl, clearConfig } from './config.js';
 
 export function startRepl(): Promise<void> {
   return new Promise((resolve) => {
@@ -189,7 +190,7 @@ export function startRepl(): Promise<void> {
         if (error.status === 401 && input.startsWith('help')) {
           try {
             const topic = input.split(' ')[1] || '';
-            const publicResult = await request(`/help?topic=${topic}`);
+            const publicResult = (await request(`/help?topic=${topic}`)) as CommandResponse;
             renderResult(publicResult);
             return;
           } catch {

@@ -28,7 +28,7 @@ export async function executeSingleCommand(input: string) {
     if (error.status === 401 && input.startsWith('help')) {
       try {
         const topic = input.split(' ')[1] || '';
-        const publicResult = await request(`/help?topic=${topic}`);
+        const publicResult = (await request(`/help?topic=${topic}`)) as CommandResponse;
         renderResult(publicResult);
         return;
       } catch {

@@ -3,6 +3,10 @@
     "target": "ESNext",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "baseUrl": ".",
+    "paths": {
+      "@finlog/engine": ["../../packages/engine/src/index.ts"]
+    },
     "types": ["@cloudflare/workers-types"],
     "outDir": "./dist",
     "strict": true,
